@@ -219,3 +219,15 @@ adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png .\s.png
 - [ReLaunchX](https://f-droid.org/packages/com.gacode.relaunchx)
 - [Simple Ink Launcher](https://github.com/dsimbiriatin/simple-ink-launcher)
 - MobileRead：[Note Pro and Nova Pro Upgrade to Android 9](https://www.mobileread.com/forums/showthread.php?t=339114)
+
+---
+
+## 11. 另：阅读 App（Legado）书源配置
+
+2026-11-27 在同一台设备上给「阅读」（Legado 3.22）配置了书源，最终导入 **362 条**，过程与踩坑见 👉 [legado-sources.md](legado-sources.md)
+
+要点：
+- 选源优先「经校验、有维护记录」的仓库（tickmao/Novel 363 条校验版 + XIU2/Yuedu 22 条），合并去重后 351 条
+- 用 `adb reverse` + 本地 HTTP 服务 + `legado://import/bookSource?src=...` 实现全自动导入（`file://` 不被支持）
+- 导入对话框的「确认」按钮纵坐标随条目数浮动（1 条约 1069、10 条约 1636、351 条约 1733），固定坐标点击会静默失败
+- 验证以 Web 服务 `/getBookSources` 的返回为准，不要看 UI 计数
