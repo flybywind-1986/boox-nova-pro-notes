@@ -41,25 +41,24 @@ Windows 侧识别为 WPD 设备 `NovaPro`，USB `VID_2207`（Rockchip）、`PID_
    | [n0dal/inkroot](https://github.com/n0dal/inkroot) | Note Max | Magisk + EDL | 否 |
    | [Zeusx212/onyx-c69hd-root](https://github.com/Zeusx212/onyx-c69hd-root) | C69HD | Magisk | 否 |
 
-5. **Android 9 官方升级包**确实存在过（2021 年文石给 Note Pro / Nova Pro 发过，升级后引导程序带 fastboot），但需要向官方申请，且刷写工具本身有 `Switch USB mode failed` 的坑和变砖案例，不适合作为首选。
+5. **Android 9 升级包：历史上发放过，但现在拿不到。** 2021 年 4 月文石曾通过 Google 表单向 Note Pro / Nova Pro 用户小范围发放 Android 9 刷机包和教程（MobileRead 有多个实测成功案例），升级后引导程序才带 fastboot。该入口早已失效，官方下载页至今只提供 Android 6 的 3.3.2 固件——**按现状算「没有」，不能作为可行路线**。
 
 ---
 
-## 3. 打通 ADB 的过程（踩坑重点）
+## 3. 打通 ADB 的过程
 
-**问题**：文石把原生 Android 设置藏起来了。设置里的「版本号」是文石自定义的「其他信息」页，里面只有 IP、蓝牙地址、内核版本、已开机时间——**没有原生 Build number**，连点多少次都不会触发开发者模式。
+**背景**：文石把原生 Android 设置藏起来了，桌面上的「设置」是文石自己的界面。它的「关于 → 其他信息」页只有 IP、蓝牙地址、内核版本、已开机时间——**没有原生 Build number**，点它不会有任何反应。
 
 ![文石的自定义「其他信息」页](images/settings-other-info.jpg)
 
 ![文石的「关于」页，版本号是 OTA 构建号](images/settings-about.jpg)
 
-**解决**：装 [Activity Launcher](https://github.com/ActivityLauncher/ActivityLauncher)（开源，minSdk 16），用它直接打开被隐藏的 `com.android.settings` 活动：
+**做法**：装 [Activity Launcher](https://github.com/ActivityLauncher/ActivityLauncher)（开源，minSdk 16），用它直接打开被隐藏的 `com.android.settings`：
 
 1. Activity Launcher → 搜索 `settings` → 打开 `com.android.settings`
-2. 启动 `Settings$DeviceInfoSettingsActivity`（关于手机/平板）
-3. 连点「版本号」7 次 → 开发者模式
-4. 回 Activity Launcher，启动 `DevelopmentSettings` → 打开「USB 调试」
-5. 插线，设备弹「允许 USB 调试」，勾选「一律允许」
+2. 进入 **开发者选项**——本机固件里这一项直接可见，**不需要**连点版本号解锁
+3. 打开 **USB 调试**
+4. 插线，设备弹「允许 USB 调试」，勾选「一律允许」
 
 之后 `adb devices` 正常：
 
@@ -90,13 +89,15 @@ Windows 侧识别为 WPD 设备 `NovaPro`，USB `VID_2207`（Rockchip）、`PID_
 
 ## 5. 实际做了什么
 
-### 5.1 冻结 17 个预装包（`pm hide`，全部可逆）
+### 5.1 冻结 16 个预装包（`pm hide`，全部可逆）
 
 | 分组 | 包名 |
 |---|---|
-| 文石自带 | `com.onyx.mail`、`com.onyx.music`、`com.onyx.dict`、`com.onyx.easytransfer`、`com.onyx.appmarket`、`com.onyx.android.production.test` |
+| 文石自带 | `com.onyx.mail`、`com.onyx.music`、`com.onyx.dict`、`com.onyx.easytransfer`、`com.onyx.android.production.test` |
 | Google | `com.android.vending`、`com.google.android.gms`、`com.google.android.gsf`、`com.google.android.gsf.login`、`com.google.android.syncadapters.calendar` |
 | 遗留无用 | `com.android.phasebeam`、`com.android.noisefield`、`com.svox.pico`、`jp.co.omronsoft.openwnn`、`com.android.exchange`、`com.android.printspooler` |
+
+`com.onyx.appmarket`（应用市场）曾一并冻结，后按要求恢复，当前未隐藏。
 
 **没有动**（动了会出事）：`com.onyx`（桌面框架）、`com.onyx.kreader`（阅读）、`com.onyx.android.note`（笔记）、`com.android.systemui`、`com.onyx.kime`（输入法）。
 
@@ -150,7 +151,7 @@ foreach ($p in @(
 | KingRoot（改装版）→ SuperSU | 社区在 Nova/Note 一代有成功报告，**未在本机验证** | 第三方提权工具，可能失保；失败需重刷 |
 | Magisk 补丁 boot.img | ❌ 无 fastboot，只能 RKDevTool maskrom 刷写 | 多例刷完卡在 "Rebooting to bootloader" |
 | 改 `update.upx` 注入 su | ❌ recovery 签名校验 | 刷不进，可能变砖 |
-| 升 Android 9 再 Magisk | ⚠️ 需申请升级包，刷写工具有 bug | 整机刷写，变砖需 maskrom 救砖 |
+| 升 Android 9 再 Magisk | ❌ 拿不到升级包（2021 年小范围发放过，入口已失效） | 整机刷写，变砖需 maskrom 救砖 |
 
 **判断**：本机需求（冻结预装、DPI、桌面）adb 已全部覆盖，root 的边际收益只剩「物理删除 /system 里的 APK」和「装 Xposed 模块」，不值得承担变砖风险。
 
@@ -184,7 +185,7 @@ adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png .\s.png
 
 ## 9. 踩坑清单
 
-1. **文石的「版本号」不是 Build number**——点它永远不会进开发者模式，必须用 Activity Launcher 开原生设置。
+1. **文石的「版本号」不是 Build number**——在「其他信息」页点它不会有任何反应；要进原生设置得用 Activity Launcher 打开 `com.android.settings`，本机固件的「开发者选项」直接可见，无需解锁步骤。
 2. **Android 6 的 `pm disable-user` 对 shell 是空操作**，返回成功但状态不变；要用 `pm hide`。
 3. **PowerShell 5.1 的 `>` 重定向会破坏二进制**（`adb exec-out screencap -p > s.png` 得到的 PNG 解不开），必须 `screencap` 到设备再 `adb pull`。
 4. **Activity Launcher 在 Android 6 上有后台崩溃**：它用了 SQLite 3.15+ 的行值语法 `(a,b) IN (SELECT ...)`，Android 6 的 SQLite 3.9 直接报语法错误。不影响启动设置页。
@@ -200,7 +201,7 @@ adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png .\s.png
 |---|---|
 | 桌面 | 文石原生（`com.onyx/.reader.main.ui.MainActivity`） |
 | 可见包 | 54 |
-| 已冻结 | 17 |
+| 已冻结 | 16 |
 | DPI | 300（未改） |
 | root | 无 |
 | 第三方应用 | 酷安、晋江、讯飞语音、Activity Launcher |
